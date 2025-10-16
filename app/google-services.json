@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "206245596599",
+    "project_id": "pocketlibrary-3a034",
+    "storage_bucket": "pocketlibrary-3a034.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:206245596599:android:ee2ff6dc6bc62e25a12c32",
+        "android_client_info": {
+          "package_name": "com.example.pocketlibrary"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDjWw7IBGFELxKwmECr3qYSsDXn7N9WT1k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
