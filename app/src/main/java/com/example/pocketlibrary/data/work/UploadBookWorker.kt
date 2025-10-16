@@ -30,7 +30,6 @@ class UploadBookWorker(appContext: Context, params: WorkerParameters) : Coroutin
             )
             fs.collection("users").document(uid).collection("books").document(book.id).set(data).await()
 
-            // mark as synced locally
             val updated = book.copy(synced = true)
             db.bookDao().insert(updated)
 

@@ -1,93 +1,113 @@
 package com.example.pocketlibrary.ui.screens
 
-import android.content.res.Configuration
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.pocketlibrary.auth.AuthManager
 import com.example.pocketlibrary.data.remote.OpenLibraryDoc
 import com.example.pocketlibrary.data.remote.coverUrl
 import com.example.pocketlibrary.vm.SearchViewModel
+import kotlinx.coroutines.launch
+import com.google.firebase.auth.ktx.auth
+import com.google.firebase.ktx.Firebase
 
 @Composable
-fun SearchScreen(vm: SearchViewModel, onGoLibrary: () -> Unit, onManualEntry: () -> Unit) {
+fun SearchScreen(
+    vm: SearchViewModel,
+    onGoLibrary: () -> Unit,
+    onManualEntry: () -> Unit,
+) {
     val results = vm.remoteResults
-    val config = LocalConfiguration.current
-    val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val columns = if (isLandscape) 2 else 1
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = vm.searchScrollIndex)
-    LaunchedEffect(listState.firstVisibleItemIndex) { vm.saveSearchScroll(listState.firstVisibleItemIndex) }
+    val scaffoldState = rememberScaffoldState()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     Scaffold(
+        scaffoldState = scaffoldState,
         topBar = {
             TopAppBar(
                 title = { Text("Pocket Library") },
                 actions = {
                     TextButton(onClick = onGoLibrary) {
                         Text("My Library", color = MaterialTheme.colors.onPrimary)
-                        val ctx = LocalContext.current
-                        TextButton(onClick = {
-                            AuthManager.logout()
-                            (ctx as? android.app.Activity)?.recreate()
-                        }) {
-                            Text("Logout", color = MaterialTheme.colors.onPrimary)
-                        }
+                    }
+                    TextButton(onClick = {
+                        Firebase.auth.signOut()
+                        android.widget.Toast
+                            .makeText(
+                                context,
+                                "Logged out successfully",
+                                android.widget.Toast.LENGTH_SHORT
+                            )
+                            .show()
+                        (context as? android.app.Activity)?.recreate()
+                    }) {
+                        Text("Logout", color = MaterialTheme.colors.onPrimary)
                     }
                 }
             )
-
-        }
+        },
+        snackbarHost = { SnackbarHost(it) }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize().padding(16.dp)) {
-            Row {
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = vm.query,
                     onValueChange = vm::onQueryChanged,
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Search title or author") })
+                    placeholder = { Text("Search title or author") }
+                )
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { vm.searchRemote() }) { Text("Search") }
+                Button(onClick = { vm.searchRemote() }) {
+                    Text("Search")
+                }
             }
+
             Spacer(Modifier.height(10.dp))
             Row {
                 Button(onClick = onManualEntry) { Text("Add manually") }
-                Spacer(Modifier.width(8.dp))
-                // Optionally add refresh or settings
             }
+
             Spacer(Modifier.height(12.dp))
 
-            if (results.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = androidx.compose.ui.Alignment.Center
-                ) {
-                    Text("No results yet. Try searching for a book.")
-                }
-            } else {
-                if (columns == 1) {
-                    LazyColumn(state = listState) {
-                        items(results) { doc ->
-                            SearchResultCard(doc, onSave = { vm.saveDocFromRemote(doc) })
-                        }
+            when {
+                vm.isLoading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
                     }
-                } else {
-                    LazyVerticalGrid(columns = GridCells.Fixed(columns)) {
-                        items(results) { doc ->
-                            Card(
-                                modifier = Modifier.padding(8.dp).fillMaxWidth(),
-                                elevation = 6.dp
-                            ) {
-                                SearchResultCard(doc, onSave = { vm.saveDocFromRemote(doc) })
+                }
+
+                results.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("No results yet. Try searching for a book.")
+                    }
+                }
+
+                else -> {
+                    LazyColumn {
+                        items(results.size) { index ->
+                            val doc = results[index]
+                            SearchResultCard(doc) {
+                                vm.saveDocFromRemote(doc)
+                                scope.launch {
+                                    scaffoldState.snackbarHostState.showSnackbar("Book saved successfully!")
+                                }
                             }
                         }
                     }
@@ -103,15 +123,14 @@ fun SearchResultCard(doc: OpenLibraryDoc, onSave: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp),
-        elevation = 6.dp
+        elevation = 4.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically
         ) {
-
             AsyncImage(
                 model = coverUrl(doc.cover_i),
                 contentDescription = "Cover for ${doc.title}",
@@ -125,10 +144,7 @@ fun SearchResultCard(doc: OpenLibraryDoc, onSave: () -> Unit) {
                     style = MaterialTheme.typography.body2
                 )
                 doc.first_publish_year?.let {
-                    Text(
-                        "First: $it",
-                        style = MaterialTheme.typography.caption
-                    )
+                    Text("First: $it", style = MaterialTheme.typography.caption)
                 }
             }
             Spacer(Modifier.width(8.dp))

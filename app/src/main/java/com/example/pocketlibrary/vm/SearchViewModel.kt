@@ -14,7 +14,10 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-class SearchViewModel(private val repo: BookRepository, private val savedStateHandle: SavedStateHandle) : ViewModel() {
+class SearchViewModel(
+    private val repo: BookRepository,
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
 
     var query by mutableStateOf(savedStateHandle.get<String>("query") ?: "")
         private set
@@ -27,13 +30,18 @@ class SearchViewModel(private val repo: BookRepository, private val savedStateHa
 
     var searchScrollIndex by mutableStateOf(savedStateHandle.get<Int>("searchScrollIndex") ?: 0)
         private set
-
     var libraryScrollIndex by mutableStateOf(savedStateHandle.get<Int>("libraryScrollIndex") ?: 0)
         private set
 
+    var isLoading by mutableStateOf(false)
+        private set
+
     init {
+        // Observe local books in Room
         viewModelScope.launch {
-            repo.getLocalBooks().collect { list -> localBooks = list }
+            repo.getLocalBooks().collect { list ->
+                localBooks = list
+            }
         }
     }
 
@@ -56,18 +64,21 @@ class SearchViewModel(private val repo: BookRepository, private val savedStateHa
         if (query.isBlank()) return
         viewModelScope.launch {
             try {
-                // Log before call
+                isLoading = true
                 android.util.Log.d("PocketLib", "Searching OpenLibrary for: $query")
+
                 val docs = repo.searchRemote(query)
+
                 android.util.Log.d("PocketLib", "OpenLibrary returned ${docs.size} docs")
                 remoteResults = docs
             } catch (e: Exception) {
                 android.util.Log.e("PocketLib", "searchRemote failed", e)
                 remoteResults = emptyList()
+            } finally {
+                isLoading = false
             }
         }
     }
-
 
     fun saveDocFromRemote(doc: OpenLibraryDoc) {
         viewModelScope.launch {
@@ -75,7 +86,7 @@ class SearchViewModel(private val repo: BookRepository, private val savedStateHa
             val book = BookEntity(
                 id = id,
                 title = doc.title ?: "Untitled",
-                authors = (doc.author_name?.joinToString(", ") ?: "Unknown"),
+                authors = doc.author_name?.joinToString(", ") ?: "Unknown",
                 year = doc.first_publish_year,
                 coverUrl = coverUrl(doc.cover_i, "M"),
                 photoBase64 = null,
@@ -86,7 +97,9 @@ class SearchViewModel(private val repo: BookRepository, private val savedStateHa
     }
 
     fun saveManualBook(book: BookEntity) {
-        viewModelScope.launch { repo.saveLocal(book) }
+        viewModelScope.launch {
+            repo.saveLocal(book)
+        }
     }
 
     fun attachPhotoToBook(bookId: String, base64: String) {
@@ -99,8 +112,9 @@ class SearchViewModel(private val repo: BookRepository, private val savedStateHa
         }
     }
 
-
     fun deleteBook(book: BookEntity) {
-        viewModelScope.launch { repo.delete(book) }
+        viewModelScope.launch {
+            repo.delete(book)
+        }
     }
 }

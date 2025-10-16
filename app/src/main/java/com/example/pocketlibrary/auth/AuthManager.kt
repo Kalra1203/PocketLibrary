@@ -2,7 +2,6 @@ package com.example.pocketlibrary.auth
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.userProfileChangeRequest
-import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.tasks.await
 
 object AuthManager {
@@ -12,7 +11,11 @@ object AuthManager {
 
     fun isSignedIn(): Boolean = auth.currentUser != null
 
-    suspend fun registerEmail(email: String, password: String, displayName: String? = null): Result<String> {
+    suspend fun registerEmail(
+        email: String,
+        password: String,
+        displayName: String? = null,
+    ): Result<String> {
         return try {
             val res = auth.createUserWithEmailAndPassword(email, password).await()
             displayName?.let {
@@ -38,7 +41,6 @@ object AuthManager {
         auth.signOut()
     }
 
-    // optional: sign in anonymously (fallback) -- not used if user uses email/password
     suspend fun signInAnonymouslyIfNeeded() {
         if (auth.currentUser == null) {
             auth.signInAnonymously().await()

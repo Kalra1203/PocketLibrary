@@ -31,10 +31,8 @@ class MainActivity : ComponentActivity() {
         val factory = SearchViewModelFactory(application, repo, this as SavedStateRegistryOwner)
         viewModel = ViewModelProvider(this, factory).get(SearchViewModel::class.java)
 
-        // Attempt to fetch remote books when app starts (if signed in)
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                // Only fetch user's books if signed in
                 if (AuthManager.isSignedIn()) {
                     repo.fetchAndMergeFromFirestore()
                 }

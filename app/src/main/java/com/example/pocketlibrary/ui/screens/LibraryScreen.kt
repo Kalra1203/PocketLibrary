@@ -2,19 +2,37 @@ package com.example.pocketlibrary.ui.screens
 
 import android.net.Uri
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.material.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.Button
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.OutlinedTextField
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.pocketlibrary.data.local.BookEntity
-import com.example.pocketlibrary.ui.components.PhotoAttachButton
 import com.example.pocketlibrary.ui.components.ShareHelpers
 import com.example.pocketlibrary.util.Base64ImageUtil
 import com.example.pocketlibrary.vm.SearchViewModel
@@ -73,8 +91,7 @@ fun LibraryRow(
 ) {
     val context = LocalContext.current
 
-    // Perform the decoding logic inside remember. This calculation will only
-    // re-run if book.photoBase64 changes.
+
     val bitmap = remember(book.photoBase64) {
         if (book.photoBase64.isNullOrBlank()) {
             null
@@ -84,7 +101,6 @@ fun LibraryRow(
                     android.util.Base64.decode(book.photoBase64, android.util.Base64.DEFAULT)
                 android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             } catch (e: Exception) {
-                // If decoding fails for any reason, print the stack trace and return null.
                 e.printStackTrace()
                 null
             }
@@ -100,7 +116,6 @@ fun LibraryRow(
                 modifier = Modifier.size(64.dp)
             )
         } else {
-            // Fallback to AsyncImage if there's no local photo or if it failed to decode.
             AsyncImage(
                 model = book.coverUrl,
                 contentDescription = "Cover of ${book.title}",
@@ -117,7 +132,6 @@ fun LibraryRow(
         Column {
             ShareHelpers.ShareBookButton(book)
             Spacer(Modifier.height(4.dp))
-            // Attach photo button remains here
         }
     }
 }

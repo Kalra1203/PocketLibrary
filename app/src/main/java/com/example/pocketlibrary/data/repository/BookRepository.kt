@@ -1,14 +1,16 @@
 package com.example.pocketlibrary.data.repository
 
 import android.content.Context
-import androidx.work.*
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import com.example.pocketlibrary.data.local.BookDao
 import com.example.pocketlibrary.data.local.BookEntity
 import com.example.pocketlibrary.data.remote.OpenLibraryApi
 import com.example.pocketlibrary.data.work.UploadBookWorker
-import com.google.firebase.auth.ktx.auth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
 
@@ -30,9 +32,7 @@ class BookRepository(
 
     suspend fun delete(book: BookEntity) {
         dao.delete(book)
-        // Optionally remove from Firestore; omitted for simplicity
     }
-//    suspend fun getLocalBookById(id: String) = dao.getById(id)
 
 
     private fun enqueueUploadWorker(bookId: String) {
@@ -44,7 +44,6 @@ class BookRepository(
         WorkManager.getInstance(context).enqueue(work)
     }
 
-    // Fetch and merge from Firestore
     suspend fun fetchAndMergeFromFirestore() {
         try {
             val auth = com.google.firebase.auth.FirebaseAuth.getInstance()

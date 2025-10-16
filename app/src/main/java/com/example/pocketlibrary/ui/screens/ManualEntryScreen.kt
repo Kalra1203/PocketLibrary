@@ -12,6 +12,8 @@ import com.example.pocketlibrary.data.local.BookEntity
 import com.example.pocketlibrary.util.Base64ImageUtil
 import com.example.pocketlibrary.vm.SearchViewModel
 import java.util.UUID
+import android.widget.Toast
+
 import java.io.File
 import androidx.core.content.FileProvider
 import androidx.compose.ui.platform.LocalContext
@@ -30,7 +32,6 @@ fun ManualEntryScreen(vm: SearchViewModel, onDone: () -> Unit) {
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success) {
-            // convert uri -> base64 and store
             val b64 = Base64ImageUtil.uriToBase64(context, photoUri)
             photoBase64 = b64
         }
@@ -89,14 +90,24 @@ fun ManualEntryScreen(vm: SearchViewModel, onDone: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Row {
             Button(onClick = {
-                val id = "manual_${UUID.randomUUID()}"
+                val id = "manual_${java.util.UUID.randomUUID()}"
                 val y = yearStr.toIntOrNull()
-                val book = BookEntity(id = id, title = title.ifBlank { "Untitled" }, authors = authors.ifBlank { "Unknown" }, year = y, coverUrl = null, photoBase64 = photoBase64, synced = false)
+                val book = com.example.pocketlibrary.data.local.BookEntity(
+                    id = id,
+                    title = title.ifBlank { "Untitled" },
+                    authors = authors.ifBlank { "Unknown" },
+                    year = y,
+                    coverUrl = null,
+                    photoBase64 = photoBase64,
+                    synced = false
+                )
                 vm.saveManualBook(book)
+                Toast.makeText(context, "Book saved successfully!", Toast.LENGTH_SHORT).show()
                 onDone()
             }, enabled = title.isNotBlank()) {
                 Text("Save")
             }
+
             Spacer(Modifier.width(8.dp))
             OutlinedButton(onClick = onDone) { Text("Cancel") }
         }
